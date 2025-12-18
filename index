@@ -1,0 +1,873 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Lab Virtual Titrasi Asam–Basa — Final</title>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<meta name="description" content="Lab Virtual Titrasi Asam–Basa — simulasi interaktif, pipet, lakmus, grafik, kuis, dan sertifikat.">
+<style>
+:root{
+  --accent:#0ea5e9;
+  --accent2:#6366f1;
+  --muted:#51606f;
+  --text:#072033;
+  --glass: rgba(255,255,255,0.78);
+  --glass-weak: rgba(255,255,255,0.62);
+  --radius:12px;
+  font-family:'Lato',sans-serif;
+}
+html,body{height:100%;margin:0;color:var(--text);-webkit-font-smoothing:antialiased;}
+body{
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.22)),
+    url('Lab.jpeg') center center / cover no-repeat fixed;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;
+  background: linear-gradient(180deg, rgba(255,255,255,0.48), rgba(255,255,255,0.62));
+  backdrop-filter: blur(4px) saturate(110%);
+}
+
+/* layout */
+.app{max-width:1200px;margin:18px auto;display:grid;grid-template-columns:260px 1fr;gap:16px;padding:12px}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:12px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 8px 30px rgba(2,6,23,0.18)}
+.header-left{display:flex;align-items:center;gap:12px}
+.logo{height:56px;width:56px;object-fit:cover;border-radius:10px;border:2px solid rgba(255,255,255,0.14)}
+.header-title{font-weight:700}
+.header-sub{font-size:0.85rem;opacity:0.95}
+
+/* profile & controls */
+.header-right{display:flex;align-items:center;gap:10px}
+.profile{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.9);padding:6px 10px;border-radius:30px;cursor:pointer}
+.profile .avatar{height:38px;width:38px;border-radius:50%;object-fit:cover}
+.username{font-weight:700;color:#073047}
+
+.controls{display:flex;gap:8px;align-items:center}
+.btn{background:rgba(255,255,255,0.92);border:0;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:700}
+.btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff}
+
+/* nav */
+nav{background:var(--glass-weak);padding:12px;border-radius:12px;box-shadow:0 10px 30px rgba(8,20,40,0.06);height:calc(100vh - 140px);overflow:auto;position:sticky;top:16px}
+.nav-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.nav-list button{background:transparent;border:0;padding:10px;border-radius:8px;text-align:left;cursor:pointer}
+.nav-list button.active{background:rgba(14,165,233,0.08);color:var(--accent2);font-weight:700}
+
+/* slides */
+main{background:transparent;padding:0;border-radius:12px;min-height:76vh}
+.slides{position:relative;height:calc(100vh - 220px);overflow:hidden;padding:12px}
+.slide{position:absolute;inset:0;padding:16px;display:none;overflow:auto;transition:opacity .36s ease}
+.slide.active{display:block;opacity:1}
+
+/* cards & visuals */
+.card{background: var(--glass);padding:14px;border-radius:12px;box-shadow:0 10px 30px rgba(8,20,40,0.06);backdrop-filter: blur(8px);border:1px solid rgba(255,255,255,0.35)}
+.lab-room{display:grid;grid-template-columns:1fr 360px;gap:12px;align-items:start}
+.beaker{width:220px;height:300px;border-radius:12px;border:3px solid rgba(7,17,52,0.06);margin:auto;position:relative;background:linear-gradient(180deg,#fbfdff,#f2fafd);overflow:hidden}
+.liquid{position:absolute;left:0;bottom:0;width:100%;height:55%;border-bottom-left-radius:8px;border-bottom-right-radius:8px;background:linear-gradient(180deg,#ffb3c1,#ff8fa9);transition:background .45s,height .35s}
+.burette{position:absolute;right:14px;top:18px;width:56px;height:240px;border-radius:8px;border:3px solid rgba(7,17,52,0.06);display:flex;align-items:flex-start;justify-content:center;padding-top:8px;background:linear-gradient(180deg,#fff,#f6fbff);font-size:12px}
+.pipet{position:absolute;left:50%;transform:translateX(-50%);top:-120px;width:48px;height:140px;pointer-events:none;opacity:0;z-index:40}
+.pipet img{width:100%;height:100%;object-fit:contain}
+.droplet{position:absolute;width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,0.95);left:50%;transform:translateX(-50%);top:40px;box-shadow:0 2px 10px rgba(0,0,0,0.2);opacity:0}
+@keyframes pipetDrop {0%{transform:translate(-50%,-140px) rotate(-6deg);opacity:0}18%{transform:translate(-50%,-40px) rotate(-4deg);opacity:1}45%{transform:translate(-50%,-10px) rotate(-2deg)}70%{transform:translate(-50%,18px) rotate(0deg);opacity:1}100%{transform:translate(-50%,40px) rotate(2deg);opacity:0}}
+.pipet.animate{animation:pipetDrop 780ms ease forwards}
+@keyframes dropFall {0%{transform:translate(-50%,0) scale(1);opacity:1}80%{transform:translate(-50%,160px) scale(1);opacity:1}100%{transform:translate(-50%,180px) scale(0.6);opacity:0}}
+.droplet.animate{animation:dropFall 750ms linear forwards}
+
+/* lakmus */
+.lakmus{width:140px;height:30px;border-radius:8px;background:linear-gradient(90deg,#fff,#f7f7f7);display:flex;align-items:center;justify-content:center;border:2px solid rgba(0,0,0,0.06);cursor:grab;box-shadow:0 6px 18px rgba(0,0,0,0.08);position:relative;user-select:none}
+.lakmus.dragging{cursor:grabbing;box-shadow:0 10px 28px rgba(0,0,0,0.18)}
+.lakmus .label{font-weight:700;font-size:0.92rem}
+
+/* canvas */
+#graphCanvas,#expCanvas{width:100%;height:320px;background:linear-gradient(180deg,#fff,#f6fbff);border-radius:10px;display:block}
+
+/* responsive */
+@media (max-width:1000px){
+  .app{grid-template-columns:1fr;padding:8px}
+  nav{order:2;height:auto;position:relative;top:auto}
+  main{order:1}
+  .lab-room{grid-template-columns:1fr}
+  .beaker{width:180px;height:240px}
+  .pipet{left:60%}
+}
+
+/* dark */
+body.dark{
+  color:#e6f6ff;
+  background:
+    linear-gradient(180deg, rgba(3,6,12,0.42), rgba(8,12,20,0.52)),
+    url('Lab.jpeg') center center / cover no-repeat fixed;
+}
+body.dark::before{ background: linear-gradient(180deg, rgba(3,6,12,0.32), rgba(4,8,20,0.5)); backdrop-filter: blur(2px); }
+body.dark nav{background:rgba(10,16,26,0.6);color:#cfe1ff}
+body.dark .card{background: rgba(12,18,28,0.72); color:#eaf6ff; border:1px solid rgba(255,255,255,0.04)}
+body.dark .profile{background:rgba(255,255,255,0.06); color:#e6f6ff}
+body.dark .lakmus{background:linear-gradient(90deg,#0b1220,#15202b);color:#e6f6ff}
+
+/* modal */
+.modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.55);display:flex;align-items:center;justify-content:center;z-index:9999}
+.modal{background:#fff;padding:18px;border-radius:12px;max-width:420px;width:94%;box-shadow:0 10px 40px rgba(2,6,23,0.4)}
+body.dark .modal{background:rgba(6,10,18,0.92);color:#eaf6ff}
+.modal h3{margin-top:0}
+.modal label{display:block;margin-top:8px;font-size:0.95rem}
+.modal input{width:100%;padding:8px;border-radius:8px;border:1px solid #ddd;margin-top:6px}
+</style>
+</head>
+
+<body>
+<canvas id="confettiCanvas" aria-hidden="true" style="position:fixed;inset:0;pointer-events:none;z-index:9998"></canvas>
+
+<div class="app">
+  <header>
+    <div class="header-left">
+      <img src="logo_kampus.jpg" alt="Logo Kampus" class="logo" id="campusLogo">
+      <div>
+        <div class="header-title">Lab Virtual Titrasi Asam–Basa</div>
+        <div class="header-sub">Praktikum Interaktif — Pembelajaran Digital</div>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="profile" id="profileBtn" title="Klik untuk mengisi/ubah profil">
+        <img src="logo_kampus.jpg" alt="avatar" class="avatar" id="profileAvatar">
+        <div class="username" id="profileName">Mahasiswa</div>
+      </div>
+
+      <div class="controls" role="toolbar" aria-label="Kontrol utama">
+        <button id="btnHome" class="btn">Beranda</button>
+        <button id="btnPrev" class="btn">Sebelumnya</button>
+        <button id="btnNext" class="btn primary">Berikutnya</button>
+        <button id="btnDark" class="btn">Dark Mode</button>
+        <button id="musicToggle" class="btn">Play Music</button>
+        <button id="sfxToggle" class="btn">SFX On</button>
+      </div>
+    </div>
+  </header>
+
+  <nav>
+    <h3 style="margin-top:0">Modul</h3>
+    <ul class="nav-list" id="navList" role="navigation">
+      <li><button data-slide="0" class="active">Beranda</button></li>
+      <li><button data-slide="1">Teori</button></li>
+      <li><button data-slide="2">Simulasi</button></li>
+      <li><button data-slide="3">Grafik</button></li>
+      <li><button data-slide="4">Eksperimen Mandiri</button></li>
+      <li><button data-slide="5">Analisis & Refleksi</button></li>
+      <li><button data-slide="6">Quiz & Sertifikat</button></li>
+      <li><button id="teacherBtn">Mode Guru</button></li>
+    </ul>
+  </nav>
+
+  <main>
+    <div class="slides" id="slides">
+      <!-- Slide 0 -->
+      <section class="slide active" id="slide-0">
+        <div class="card">
+          <h2>Selamat datang di Laboratorium Virtual Titrasi Asam–Basa</h2>
+          <p>Silakan isi profil saat pertama kali membuka agar sertifikat & laporan terisi otomatis.</p>
+          <div style="display:flex;gap:12px;margin-top:12px">
+            <button id="startLabBtn" class="btn primary">Masuk ke Simulasi</button>
+            <button id="openGuide" class="btn">Petunjuk Singkat</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 1: Teori -->
+      <section class="slide" id="slide-1">
+        <div class="card">
+          <h2>Dasar Teori Asam–Basa</h2>
+          <h3>Konsep Dasar</h3>
+          <p>Asam donor H⁺; basa donor OH⁻ atau akseptor H⁺. Contoh: HCl → H⁺ + Cl⁻.</p>
+          <img src="teori_asam.jpeg" alt="Konsep" style="width:100%;max-width:900px;border-radius:8px;margin-top:10px">
+          <h3 style="margin-top:12px">Teori</h3>
+          <ul>
+            <li><b>Arrhenius</b> — asam melepaskan H⁺, basa menghasilkan OH⁻.</li>
+            <li><b>Brønsted–Lowry</b> — asam donor proton, basa akseptor proton.</li>
+            <li><b>Lewis</b> — asam penerima pasangan elektron, basa penyumbang pasangan elektron.</li>
+          </ul>
+          <img src="teori_bronsted.jpeg" alt="Teori Brønsted" style="width:100%;max-width:900px;border-radius:8px;margin-top:10px">
+          <h3 style="margin-top:12px">Titrasi & Grafik</h3>
+          <p>Perubahan pH terhadap volume titran menghasilkan kurva yang dapat menunjukkan titik ekuivalen.</p>
+          <img src="grafik_titrasi.jpg" alt="Grafik" style="width:100%;max-width:900px;border-radius:8px;margin-top:10px">
+        </div>
+      </section>
+
+      <!-- Slide 2: Simulasi -->
+      <section class="slide" id="slide-2">
+        <div class="card">
+          <h2>Simulasi Interaktif — Meja Laboratorium</h2>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><strong>Pengaturan</strong><div class="small">Beaker awal 50 mL</div></div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <label>Pilih Asam</label>
+              <select id="acidSelect">
+                <option value="HCl" data-type="strong">HCl — Asam kuat</option>
+                <option value="H2SO4" data-type="strong">H₂SO₄ — Asam kuat</option>
+                <option value="CH3COOH" data-type="weak">CH₃COOH — Asam lemah</option>
+              </select>
+              <label style="margin-left:8px">Pilih Basa</label>
+              <select id="baseSelect">
+                <option value="NaOH" data-type="strong">NaOH — Basa kuat</option>
+                <option value="KOH" data-type="strong">KOH — Basa kuat</option>
+                <option value="NH4OH" data-type="weak">NH₄OH — Basa lemah</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="lab-room" style="margin-top:12px">
+            <div>
+              <div style="position:relative;display:flex;justify-content:center">
+                <div id="pipet" class="pipet">
+                  <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Glass_pipette_300mm.svg/240px-Glass_pipette_300mm.svg.png" alt="pipet">
+                  <div id="droplet" class="droplet"></div>
+                </div>
+                <div id="beaker" class="beaker">
+                  <div id="liquid" class="liquid" style="height:55%"></div>
+                  <div style="position:absolute;left:8px;bottom:8px;font-size:12px;color:var(--muted)">Beaker 50 mL</div>
+                  <div class="burette">Buret</div>
+                </div>
+              </div>
+
+              <div style="display:flex;gap:12px;justify-content:center;margin-top:12px;flex-wrap:wrap">
+                <button id="addAcidBtn" class="btn">+1 mL Asam</button>
+                <button id="addBaseBtn" class="btn">+1 mL Basa</button>
+                <button id="add5BaseBtn" class="btn">+5 mL Basa</button>
+                <button id="resetSim" class="btn">Reset</button>
+              </div>
+
+              <div style="display:flex;gap:10px;justify-content:center;margin-top:12px">
+                <div class="card" style="padding:8px"><strong>pH</strong><div id="ph" style="font-weight:700">—</div></div>
+                <div class="card" style="padding:8px"><strong>Vol Basa</strong><div id="volBase" style="font-weight:700">0 mL</div></div>
+              </div>
+            </div>
+
+            <aside>
+              <div class="card" style="min-width:260px">
+                <strong>Alat: Kertas Lakmus</strong>
+                <div style="margin-top:8px">
+                  <div id="lakmus" class="lakmus" title="Seret kertas lakmus ke cairan"><div class="label">Kertas Lakmus</div></div>
+                </div>
+                <div class="small" style="margin-top:8px">Seret kertas lakmus ke beaker untuk melihat perubahan warna.</div>
+              </div>
+
+              <div class="card" style="margin-top:10px">
+                <strong>Log Percobaan</strong>
+                <div id="simLog" style="max-height:140px;overflow:auto;padding:8px;border-radius:8px;border:1px dashed rgba(7,17,52,0.04);background:linear-gradient(180deg,#fbfdff,#fff)">Belum ada aksi</div>
+                <div style="display:flex;gap:8px;margin-top:8px">
+                  <button id="saveSessionBtn" class="btn">Simpan Sesi</button>
+                  <button id="exportCSVBtn" class="btn">Export CSV</button>
+                </div>
+              </div>
+
+              <div class="card" style="margin-top:10px">
+                <strong>Petunjuk</strong>
+                <ol class="small">
+                  <li>Pilih asam & basa.</li>
+                  <li>Gunakan tombol +1 mL / +5 mL.</li>
+                  <li>Seret lakmus ke beaker untuk cek pH.</li>
+                </ol>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 3: Grafik -->
+      <section class="slide" id="slide-3">
+        <div class="card">
+          <h2>Grafik pH vs Volume</h2>
+          <canvas id="graphCanvas" width="900" height="340" aria-label="Grafik pH terhadap volume"></canvas>
+          <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+            <button id="zoomBtn" class="btn">Zoom</button>
+            <button id="clearGraph" class="btn">Clear</button>
+            <button id="savePNG" class="btn primary">Download PNG</button>
+            <div style="flex:1"></div>
+            <div class="small">Titik: <span id="pts">0</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 4: Eksperimen Mandiri -->
+      <section class="slide" id="slide-4">
+        <div class="card">
+          <h2>Eksperimen Mandiri</h2>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <div style="min-width:260px">
+              <label>Asam</label>
+              <select id="expAcid"><option>HCl</option><option>CH3COOH</option></select>
+              <label>Basa</label>
+              <select id="expBase"><option>NaOH</option><option>NH3</option></select>
+              <label>[M1] (M)</label>
+              <input id="expM1" type="number" step="0.01" value="0.05">
+              <label>[M2] (M)</label>
+              <input id="expM2" type="number" step="0.01" value="0.10">
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <button id="runExpBtn" class="btn primary">Jalankan</button>
+                <button id="resetExpBtn" class="btn">Reset</button>
+              </div>
+            </div>
+
+            <div style="flex:1">
+              <h4>Hasil & Kurva</h4>
+              <div id="expResult" class="small">Belum ada hasil</div>
+              <canvas id="expCanvas" width="600" height="220" style="margin-top:8px"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 5: Analisis & Refleksi -->
+      <section class="slide" id="slide-5">
+        <div class="card">
+          <h2>Analisis & Refleksi Etika</h2>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <div style="flex:1">
+              <h4>Tabel Langkah</h4>
+              <table style="width:100%;margin-top:8px;border-collapse:collapse">
+                <thead><tr><th style="text-align:left">Langkah</th><th>Asam (mL)</th><th>Basa (mL)</th><th>pH</th></tr></thead>
+                <tbody id="tableBody"></tbody>
+              </table>
+            </div>
+
+            <div style="min-width:320px">
+              <h4>Refleksi</h4>
+              <textarea id="ethicTxt" style="width:100%;min-height:120px"></textarea>
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <button id="saveEthicBtn" class="btn primary">Simpan</button>
+                <button id="loadEthicBtn" class="btn">Muat</button>
+                <div id="ethicMsg" class="small"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 6: Quiz & Sertifikat -->
+      <section class="slide" id="slide-6">
+        <div class="card">
+          <h2>Quiz & Sertifikat</h2>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <div style="flex:1;padding:10px">
+              <div id="quizArea" class="quiz-area"></div>
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <button id="prevQuiz" class="btn">Sebelumnya</button>
+                <button id="submitQuiz" class="btn primary">Kirim</button>
+                <button id="nextQuiz" class="btn">Berikutnya</button>
+                <div style="flex:1"></div>
+                <div id="quizScore" class="small">Skor: 0/0</div>
+              </div>
+              <div id="quizFeedback" class="small" style="margin-top:8px"></div>
+            </div>
+
+            <div style="min-width:320px">
+              <div class="card cert" id="certArea">
+                <h3 style="margin:0">Certificate of Completion</h3>
+                <p id="certName">Nama: [Nama]</p>
+                <p id="certScore">Skor Quiz: 0/0</p>
+                <p class="small">Telah menyelesaikan modul Lab Virtual: Titrasi Asam–Basa</p>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:12px">
+                <button id="printReport" class="btn primary">Export Laporan (PDF)</button>
+                <button id="showCongrats" class="btn">Selamat!</button>
+              </div>
+              <div id="teacherPanel" style="display:none;margin-top:12px"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+      <div style="display:flex;gap:8px">
+        <button id="gotoHome" class="btn">Kembali ke Beranda</button>
+        <button id="saveBtn" class="btn">Simpan Sesi</button>
+      </div>
+      <div class="small" style="opacity:0.8">St. Rahmawati — 2025</div>
+    </div>
+  </main>
+</div>
+
+<!-- audio assets (local files) -->
+<audio id="bgMusic" src="music.mp3" loop preload="auto"></audio>
+<audio id="clickSFX" src="click_sfx.mp3" preload="auto"></audio>
+<audio id="dropSFX" src="drop_sfx.mp3" preload="auto"></audio>
+
+<!-- profile modal -->
+<div id="profileModal" class="modal-backdrop" style="display:none">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <h3 id="profileModalTitle">Isi Data Profil</h3>
+    <p>Isi data untuk sertifikat & laporan.</p>
+    <label>Nama lengkap</label>
+    <input id="inputName" type="text" placeholder="Nama lengkap">
+    <label>Kelas / Institusi</label>
+    <input id="inputClass" type="text" placeholder="Contoh: XII IPA 1">
+    <label>Email (opsional)</label>
+    <input id="inputEmail" type="email" placeholder="email@domain.com">
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+      <button id="profileCancel" class="btn">Batal</button>
+      <button id="profileStart" class="btn primary">Mulai</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- Helpers ---------- */
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+const make = (tag, attrs={}, txt='') => { const e=document.createElement(tag); for(const k in attrs) e.setAttribute(k, attrs[k]); if(txt) e.textContent=txt; return e; };
+
+/* ---------- App state ---------- */
+const V0 = 50; // initial beaker mL
+let addedAcid = 0, addedBase = 0, step = 0;
+let graphPoints = [];
+
+/* ---------- Utility functions ---------- */
+function mLtoL(v){ return v/1000; }
+function round(v,d=3){ return Math.round(v*Math.pow(10,d))/Math.pow(10,d); }
+
+/* Basic pH estimator (simplified model for classroom demo) */
+function computePH(a_mL,b_mL, initialAcidM=0.05, titrantM=0.1){
+  const Vinit = mLtoL(V0);
+  const Hmol = initialAcidM * Vinit + (initialAcidM * mLtoL(a_mL));
+  const OHmol = titrantM * mLtoL(b_mL);
+  const totalVol = Vinit + mLtoL(a_mL + b_mL);
+  if(Math.abs(Hmol - OHmol) < 1e-12) return 7;
+  if(Hmol > OHmol){
+    const excessH = Hmol - OHmol;
+    const Hconc = excessH / totalVol;
+    return round(-Math.log10(Hconc),3);
+  } else {
+    const excessOH = OHmol - Hmol;
+    const OHconc = excessOH / totalVol;
+    const pOH = -Math.log10(OHconc);
+    return round(14 - pOH,3);
+  }
+}
+
+function phToColor(pH){
+  const p = Math.max(0,Math.min(14,pH));
+  if(p<=7){
+    const a = p/7;
+    const r = Math.round(255 + (120-255)*a);
+    const g = Math.round(60 + (200-60)*a);
+    const b = Math.round(60 + (120-60)*a);
+    return `rgb(${r},${g},${b})`;
+  } else {
+    const a = (p-7)/7;
+    const r = Math.round(120 + (60-120)*a);
+    const g = Math.round(200 + (160-200)*a);
+    const b = Math.round(120 + (220-120)*a);
+    return `rgb(${r},${g},${b})`;
+  }
+}
+
+/* ---------- Slide navigation ---------- */
+document.addEventListener('DOMContentLoaded', () => {
+  const slides = $$('.slide');
+  const navBtns = $$('#navList button[data-slide]');
+  let current = Number(localStorage.getItem('lab_current') || 0);
+
+  function playClickSFX(){
+    try{
+      if(localStorage.getItem('lab_sfx') === '0') return;
+      const s = $('#clickSFX').cloneNode(true);
+      s.volume = 0.9;
+      s.play().catch(()=>{});
+    }catch(e){}
+  }
+
+  function showSlide(i){
+    if(i < 0) i = 0;
+    if(i >= slides.length) i = slides.length - 1;
+    slides.forEach((sl, idx) => sl.classList.toggle('active', idx === i));
+    navBtns.forEach(b => b.classList.toggle('active', Number(b.dataset.slide) === i));
+    current = i;
+    localStorage.setItem('lab_current', current);
+    window.scrollTo({top:0, behavior:'smooth'});
+    playClickSFX();
+  }
+
+  navBtns.forEach(btn => btn.addEventListener('click', ()=> showSlide(Number(btn.dataset.slide))));
+  $('#btnPrev').addEventListener('click', ()=> showSlide(current - 1));
+  $('#btnNext').addEventListener('click', ()=> showSlide(current + 1));
+  $('#btnHome').addEventListener('click', ()=> showSlide(0));
+  $('#gotoHome').addEventListener('click', ()=> showSlide(0));
+  $('#startLabBtn').addEventListener('click', ()=> showSlide(2));
+  showSlide(current);
+
+  /* ---------- Dark mode ---------- */
+  function applyDark(flag){
+    document.body.classList.toggle('dark', !!flag);
+    localStorage.setItem('lab_dark', !!flag ? '1' : '0');
+    $('#btnDark').textContent = flag? 'Light' : 'Dark Mode';
+  }
+  $('#btnDark').addEventListener('click', ()=> applyDark(!(localStorage.getItem('lab_dark') === '1')));
+  applyDark(localStorage.getItem('lab_dark') === '1');
+
+  /* ---------- Audio toggles ---------- */
+  const bgMusic = $('#bgMusic'), clickSFX = $('#clickSFX'), dropSFX = $('#dropSFX');
+  let musicOn = false;
+  let sfxOn = (localStorage.getItem('lab_sfx') !== '0');
+
+  $('#musicToggle').addEventListener('click', async ()=>{
+    try{
+      if(!musicOn){ await bgMusic.play(); musicOn = true; $('#musicToggle').textContent = 'Stop Music'; }
+      else { bgMusic.pause(); musicOn = false; $('#musicToggle').textContent = 'Play Music'; }
+    }catch(e){
+      alert('Browser memblokir pemutaran otomatis. Klik halaman lalu tekan Play Music.');
+    }
+  });
+
+  $('#sfxToggle').addEventListener('click', ()=>{
+    sfxOn = !sfxOn;
+    localStorage.setItem('lab_sfx', sfxOn ? '1' : '0');
+    $('#sfxToggle').textContent = sfxOn ? 'SFX On' : 'SFX Off';
+  });
+
+  function playDropSound(ml=1){
+    if(!sfxOn) return;
+    try{
+      const c = dropSFX.cloneNode(true);
+      c.volume = Math.min(1, 0.35 + Math.log10(ml+1)*0.35);
+      c.play().catch(()=>{});
+    }catch(e){}
+  }
+
+  /* ---------- Simulation controls ---------- */
+  const liquidEl = $('#liquid'), phEl = $('#ph'), volBaseEl = $('#volBase'), simLog = $('#simLog');
+  const pipetEl = $('#pipet'), dropletEl = $('#droplet'), lakmusEl = $('#lakmus');
+
+  function updateUI(note){
+    const pH = computePH(addedAcid, addedBase);
+    if(phEl) phEl.textContent = pH;
+    if(volBaseEl) volBaseEl.textContent = addedBase + ' mL';
+    if(liquidEl) liquidEl.style.background = phToColor(pH);
+    if(note && simLog) simLog.innerHTML = `<div><strong>[${new Date().toLocaleTimeString()}]</strong> ${note} — pH=${pH}</div>` + simLog.innerHTML;
+  }
+
+  function record(action){
+    step++;
+    const pH = computePH(addedAcid, addedBase);
+    const tr = make('tr');
+    tr.innerHTML = `<td>${step}. ${action}</td><td>${addedAcid}</td><td>${addedBase}</td><td>${pH}</td>`;
+    const tableBody = $('#tableBody');
+    if(tableBody) tableBody.insertBefore(tr, tableBody.firstChild);
+    graphPoints.push({x: addedBase, y: pH});
+    drawGraph();
+    const pts = $('#pts'); if(pts) pts.textContent = graphPoints.length;
+    if(simLog) simLog.innerHTML = `<div><strong>[${new Date().toLocaleTimeString()}]</strong> ${action} — pH=${pH}</div>` + simLog.innerHTML;
+  }
+
+  function animatePipetAndDrop(ml=1){
+    if(!pipetEl || !dropletEl) return;
+    pipetEl.classList.remove('animate');
+    void pipetEl.offsetWidth;
+    pipetEl.classList.add('animate');
+    dropletEl.classList.remove('animate');
+    void dropletEl.offsetWidth;
+    dropletEl.classList.add('animate');
+
+    setTimeout(()=>{
+      playDropSound(ml);
+      try{
+        const lak = lakmusEl.getBoundingClientRect();
+        const pip = pipetEl.getBoundingClientRect();
+        const dist = Math.hypot((lak.left+lak.width/2)-(pip.left+pip.width/2), (lak.top+lak.height/2)-(pip.top+pip.height/2));
+        if(dist < 180){
+          applyLakmusColor(computePH(addedAcid, addedBase));
+          if(simLog) simLog.innerHTML = `<div><strong>[${new Date().toLocaleTimeString()}]</strong> Meneteskan ke lakmus — pH=${computePH(addedAcid, addedBase)}</div>` + simLog.innerHTML;
+        }
+      }catch(e){}
+    }, 820);
+  }
+
+  const addBaseBtn = $('#addBaseBtn'), add5BaseBtn = $('#add5BaseBtn'), addAcidBtn = $('#addAcidBtn'), resetSimBtn = $('#resetSim');
+  if(addBaseBtn) addBaseBtn.addEventListener('click', ()=> { addedBase += 1; animatePipetAndDrop(1); updateUI('Tambah Basa 1 mL'); record('Tambah Basa 1 mL'); });
+  if(add5BaseBtn) add5BaseBtn.addEventListener('click', ()=> { addedBase += 5; animatePipetAndDrop(5); updateUI('Tambah Basa 5 mL'); record('Tambah Basa 5 mL'); });
+  if(addAcidBtn) addAcidBtn.addEventListener('click', ()=> { addedAcid += 1; animatePipetAndDrop(1); updateUI('Tambah Asam 1 mL'); record('Tambah Asam 1 mL'); });
+  if(resetSimBtn) resetSimBtn.addEventListener('click', ()=> { addedAcid=0; addedBase=0; step=0; graphPoints=[]; if($('#tableBody')) $('#tableBody').innerHTML=''; updateUI('Reset percobaan'); drawGraph(); if($('#pts')) $('#pts').textContent='0'; });
+
+  /* ---------- Graphing ---------- */
+  const gCanvas = $('#graphCanvas');
+  const gctx = gCanvas ? gCanvas.getContext('2d') : null;
+  function resizeGraph(){ if(gCanvas){ gCanvas.width = gCanvas.clientWidth; gCanvas.height = 340; drawGraph(); } }
+  window.addEventListener('resize', resizeGraph); resizeGraph();
+
+  let zoomed = false;
+  const zoomBtn = $('#zoomBtn'), clearGraph = $('#clearGraph'), savePNG = $('#savePNG');
+  if(zoomBtn) zoomBtn.addEventListener('click', ()=> { zoomed = !zoomed; drawGraph(); });
+  if(clearGraph) clearGraph.addEventListener('click', ()=> { graphPoints=[]; drawGraph(); if($('#pts')) $('#pts').textContent='0'; });
+  if(savePNG) savePNG.addEventListener('click', ()=> { if(gCanvas){ const a = make('a',{href:gCanvas.toDataURL('image/png'), download:'ph_vs_volume.png'}); document.body.appendChild(a); a.click(); a.remove(); } });
+
+  function drawGraph(){
+    if(!gCanvas || !gctx) return;
+    const w=gCanvas.width, h=gCanvas.height; gctx.clearRect(0,0,w,h);
+    gctx.fillStyle = '#fff'; gctx.fillRect(0,0,w,h);
+    if(graphPoints.length===0) return;
+    const m={l:52,r:24,t:36,b:40}, gx=m.l, gy=m.t, gw=w-m.l-m.r, gh=h-m.t-m.b;
+    const xs = graphPoints.map(p=>p.x), xmax = Math.max(10, Math.max(...xs));
+    const ymin=0, ymax=14;
+    const xScaleFactor = zoomed?0.5:1;
+    const xOffset = zoomed?xmax*0.25:0;
+    gctx.beginPath();
+    graphPoints.forEach((pt,i)=>{ const px = gx + ((pt.x - xOffset)/(xmax * xScaleFactor))*gw; const py = gy + gh - ((pt.y-ymin)/(ymax-ymin))*gh; if(i===0) gctx.moveTo(px,py); else gctx.lineTo(px,py); });
+    gctx.strokeStyle = '#0ea5e9'; gctx.lineWidth = 2; gctx.stroke();
+    graphPoints.forEach(pt=>{ const px = gx + ((pt.x - xOffset)/(xmax * xScaleFactor))*gw; const py = gy + gh - ((pt.y-ymin)/(ymax-ymin))*gh; gctx.beginPath(); gctx.arc(px,py,4,0,Math.PI*2); gctx.fillStyle = '#0369a1'; gctx.fill(); });
+    gctx.fillStyle = '#64748b'; gctx.font = '12px Lato'; gctx.fillText('Volume titran (mL)', gx+gw/2-40, h-10);
+    gctx.save(); gctx.translate(12, gy+gh/2+36); gctx.rotate(-Math.PI/2); gctx.fillText('pH',0,0); gctx.restore();
+  }
+
+  /* tooltip */
+  const tooltip = make('div',{style:'position:absolute;padding:6px;background:rgba(255,255,255,0.95);border:1px solid rgba(0,0,0,0.08);border-radius:6px;pointer-events:none;display:none;font-size:12px;'});
+  document.body.appendChild(tooltip);
+  if(gCanvas) gCanvas.addEventListener('mousemove', function(e){
+    if(graphPoints.length===0) return;
+    const rect = gCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    const m={l:52,r:24,t:36,b:40}, gx=m.l, gy=m.t, gw=gCanvas.width-m.l-m.r, gh=gCanvas.height-m.t-m.b;
+    const xs = graphPoints.map(p=>p.x), xmax = Math.max(10, Math.max(...xs));
+    const ymin=0,ymax=14, xScaleFactor=zoomed?0.5:1, xOffset=zoomed?xmax*0.25:0;
+    let found=false;
+    graphPoints.forEach(pt=>{ const px=gx+((pt.x-xOffset)/(xmax*xScaleFactor))*gw; const py=gy+gh-((pt.y-ymin)/(ymax-ymin))*gh; const dx=px-x, dy=py-y; if(Math.hypot(dx,dy)<8){ tooltip.style.left=(rect.left+px+12)+'px'; tooltip.style.top=(rect.top+py-10)+'px'; tooltip.innerHTML=`Vol: ${pt.x} mL<br>pH: ${pt.y}`; tooltip.style.display='block'; found=true; } });
+    if(!found) tooltip.style.display='none';
+  });
+
+  /* ---------- Experimen Mandiri ---------- */
+  const expCanvas = $('#expCanvas'), ectx = expCanvas ? expCanvas.getContext('2d') : null;
+  function runExperiment(){
+    const M1 = Number($('#expM1').value) || 0.05;
+    const M2 = Number($('#expM2').value) || 0.1;
+    const pts=[];
+    for(let vb=0; vb<=100; vb+=2) pts.push({x:vb,y:computePH(0,vb,M1)});
+    drawExp(pts);
+    if($('#expResult')) $('#expResult').textContent = `Perkiraan V ekuivalen: ${estimateEq(M1,M2)} mL`;
+  }
+  function drawExp(pts){
+    if(!expCanvas || !ectx) return;
+    expCanvas.width = expCanvas.clientWidth; expCanvas.height = 220; ectx.clearRect(0,0,expCanvas.width,expCanvas.height);
+    const w=expCanvas.width,h=expCanvas.height,m={l:36,r:10,t:10,b:26}, gx=m.l, gy=m.t, gw=w-m.l-m.r, gh=h-m.t-m.b;
+    ectx.fillStyle='#fff'; ectx.fillRect(0,0,w,h);
+    const xmax = Math.max(10, ...pts.map(p=>p.x)), ymin=0,ymax=14;
+    ectx.beginPath(); pts.forEach((pt,i)=>{ const px=gx+(pt.x/xmax)*gw; const py=gy+gh-((pt.y-ymin)/(ymax-ymin))*gh; if(i===0) ectx.moveTo(px,py); else ectx.lineTo(px,py); }); ectx.strokeStyle='#4338ca'; ectx.lineWidth=2; ectx.stroke();
+  }
+  function estimateEq(M1,M2){ const Vacid=mLtoL(V0); const mol=M1*Vacid; const VbaseL = mol / M2; return Math.round(VbaseL*1000); }
+  if($('#runExpBtn')) $('#runExpBtn').addEventListener('click', ()=> { runExperiment(); playClickSFX(); });
+  if($('#resetExpBtn')) $('#resetExpBtn').addEventListener('click', ()=> { if($('#expResult')) $('#expResult').textContent='Belum ada hasil'; if(ectx) ectx.clearRect(0,0,expCanvas.width,expCanvas.height); playClickSFX(); });
+
+  /* ---------- Refleksi ---------- */
+  if($('#saveEthicBtn')) $('#saveEthicBtn').addEventListener('click', ()=> {
+    const t = $('#ethicTxt').value.trim();
+    if(!t){ $('#ethicMsg').textContent='Isi terlebih dahulu'; return; }
+    localStorage.setItem('lab_reflection', t);
+    $('#ethicMsg').textContent = 'Refleksi tersimpan';
+    setTimeout(()=> $('#ethicMsg').textContent='',1400);
+  });
+  if($('#loadEthicBtn')) $('#loadEthicBtn').addEventListener('click', ()=> {
+    const t = localStorage.getItem('lab_reflection') || '';
+    $('#ethicTxt').value = t;
+    $('#ethicMsg').textContent = t ? 'Refleksi dimuat' : 'Tidak ada';
+    setTimeout(()=> $('#ethicMsg').textContent='',1400);
+  });
+
+  /* ---------- Quiz ---------- */
+  const quizBankMaster = [
+    {q:'Titrasi HCl vs NaOH: titik ekuivalen kira-kira pH?', opts:['pH≈2','pH≈7','pH≈11'], a:1},
+    {q:'Fenolftalein berubah menjadi merah muda pada...', opts:['Asam','Netral','Basa'], a:2},
+    {q:'Rumus titrasi dasar adalah...', opts:['M1V1=M2V2','M1+M2=V1','M1/V1=M2/V2'], a:0},
+    {q:'Jika mole asam = mole basa, larutan menjadi?', opts:['Asam','Basa','Netral'], a:2},
+    {q:'Satuan molaritas adalah?', opts:['mol/L','g/mol','mg/L'], a:0}
+  ];
+  function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+  let quizBank=[], qIndex=0, qScore=0, selectedOpt=null;
+  function prepareQuiz(){ quizBank = shuffle(quizBankMaster.slice()).slice(0,5); qIndex=0; qScore=0; renderQuiz(); }
+  function renderQuiz(){
+    const area = $('#quizArea'); if(!area) return; area.innerHTML=''; const it = quizBank[qIndex];
+    const qh = make('div',{}, (qIndex+1)+'. '+it.q); qh.style.fontWeight='700'; area.appendChild(qh);
+    it.opts.forEach((opt,i)=>{ const o = make('div',{'data-i':i, tabindex:0}, opt); o.className='option'; o.addEventListener('click', ()=> selectOpt(o,i)); area.appendChild(o); });
+    if($('#quizScore')) $('#quizScore').textContent = 'Skor: '+qScore+'/'+quizBank.length;
+    if($('#quizFeedback')) $('#quizFeedback').textContent = '';
+    selectedOpt = null;
+  }
+  function selectOpt(o,i){ const area = $('#quizArea'); if(area) area.querySelectorAll('.option').forEach(x=> x.style.outline=''); o.style.outline='3px solid rgba(14,165,233,0.16)'; selectedOpt = i; }
+  if($('#submitQuiz')) $('#submitQuiz').addEventListener('click', ()=> {
+    if(selectedOpt === null){ if($('#quizFeedback')) $('#quizFeedback').textContent='Pilih jawaban terlebih dahulu'; return; }
+    const correct = quizBank[qIndex].a; const opts = $('#quizArea').querySelectorAll('.option');
+    if(selectedOpt === correct){ qScore++; opts[selectedOpt].classList.add('correct'); if($('#quizFeedback')) $('#quizFeedback').textContent='Benar!'; playClickSFX(); }
+    else { opts[selectedOpt].classList.add('wrong'); opts[correct].classList.add('correct'); if($('#quizFeedback')) $('#quizFeedback').textContent='Salah. Jawaban: '+quizBank[qIndex].opts[correct]; playDropSound(1); }
+    opts.forEach(o=> o.style.pointerEvents='none'); selectedOpt=null; if($('#quizScore')) $('#quizScore').textContent = 'Skor: '+qScore+'/'+quizBank.length;
+  });
+  if($('#nextQuiz')) $('#nextQuiz').addEventListener('click', ()=> { qIndex=(qIndex+1)%quizBank.length; renderQuiz(); });
+  if($('#prevQuiz')) $('#prevQuiz').addEventListener('click', ()=> { qIndex=(qIndex-1+quizBank.length)%quizBank.length; renderQuiz(); });
+
+  /* ---------- Certificate & report ---------- */
+  function buildReportHTML(name){
+    const now = new Date().toLocaleString();
+    const tableHTML = $('#tableBody') ? $('#tableBody').innerHTML : '';
+    const graphImg = gCanvas ? gCanvas.toDataURL('image/png') : '';
+    const reflection = localStorage.getItem('lab_reflection') || '';
+    return `
+      <html><head><title>Laporan Praktikum</title><style>body{font-family:Arial;padding:18px;color:#072033}h1{color:#0b5e84}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #e6eef6;padding:8px;text-align:left}.small{color:#51606f}</style></head><body>
+      <h1>Laporan Praktikum: Titrasi Asam–Basa</h1>
+      <div class="small">Nama: ${name}<br>Tanggal: ${now}</div>
+      <h3>Ringkasan</h3><p class="small">Beaker awal: ${V0} mL (asumsi 0.05 M); titran: NaOH 0.10 M (default)</p>
+      <h3>Data</h3><table><thead><tr><th>Langkah</th><th>Asam(mL)</th><th>Basa(mL)</th><th>pH</th></tr></thead><tbody>${tableHTML}</tbody></table>
+      <h3>Kurva</h3><img src="${graphImg}" alt="grafik" style="max-width:760px;width:100%;border:1px solid #eee;margin-top:8px">
+      <h3>Refleksi</h3><p class="small">${reflection || 'Tidak ada refleksi'}</p>
+      <h3>Quiz</h3><p class="small">Skor: ${qScore}/${quizBank.length}</p>
+      </body></html>`;
+  }
+
+  if($('#printReport')) $('#printReport').addEventListener('click', ()=> {
+    const name = localStorage.getItem('lab_user_name') || prompt('Nama untuk laporan/sertifikat:', 'Siswa') || 'Siswa';
+    const html = buildReportHTML(name);
+    const w = window.open('','_blank'); w.document.open(); w.document.write(html); w.document.close();
+    setTimeout(()=> w.print(),700);
+  });
+  if($('#showCongrats')) $('#showCongrats').addEventListener('click', ()=> { launchConfetti(); alert('Selamat! Anda menyelesaikan modul.'); });
+
+  /* ---------- Confetti ---------- */
+  const conf = $('#confettiCanvas'), cctx = conf ? conf.getContext('2d') : null;
+  function resizeConf(){ if(conf){ conf.width = window.innerWidth; conf.height = window.innerHeight; } }
+  window.addEventListener('resize', resizeConf); resizeConf();
+  function launchConfetti(){ if(!conf || !cctx) return;
+    const parts=[]; const colors=['#facc15','#10b981','#06b6d4','#7c3aed','#ef4444'];
+    for(let i=0;i<160;i++) parts.push({x:Math.random()*conf.width,y:-Math.random()*conf.height,vx:(Math.random()-0.5)*6,vy:Math.random()*3+1,r:Math.random()*6+4,c:colors[Math.floor(Math.random()*colors.length)],rot:Math.random()*Math.PI});
+    let t=0; function frame(){ t++; cctx.clearRect(0,0,conf.width,conf.height); parts.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.rot+=0.08; cctx.save(); cctx.translate(p.x,p.y); cctx.rotate(p.rot); cctx.fillStyle=p.c; cctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*0.6); cctx.restore(); }); if(t<180) requestAnimationFrame(frame); else cctx.clearRect(0,0,conf.width,conf.height); } frame();
+  }
+
+  /* ---------- Teacher panel ---------- */
+  if($('#teacherBtn')) $('#teacherBtn').addEventListener('click', ()=> {
+    const pwd = prompt('Masukkan kata sandi Guru:');
+    if(pwd !== 'guru123'){ alert('Kata sandi salah'); return; }
+    const panel = $('#teacherPanel'); if(panel) panel.style.display = 'block';
+    loadSessions();
+  });
+  function loadSessions(){
+    const arr = JSON.parse(localStorage.getItem('lab_sessions')||'[]');
+    const panel = $('#teacherPanel'); if(!panel) return;
+    panel.innerHTML = '';
+    if(arr.length === 0){ panel.innerHTML = '<div class="small">Tidak ada sesi tersimpan.</div>'; return; }
+    arr.slice().reverse().forEach(s=>{
+      const d = make('div',{}, `${s.timestamp.split('T')[0]} — ${s.name} — `);
+      const btnView = make('button',{},'Lihat'); btnView.className='btn'; btnView.style.marginLeft='6px';
+      btnView.addEventListener('click', ()=> { openSessionReport(s); });
+      d.appendChild(btnView);
+      const btnDel = make('button',{},'Hapus'); btnDel.className='btn'; btnDel.style.marginLeft='6px';
+      btnDel.addEventListener('click', ()=> { deleteSession(s.timestamp); });
+      d.appendChild(btnDel);
+      panel.appendChild(d);
+    });
+    const btnExportAll = make('button',{},'Export Semua CSV'); btnExportAll.className='btn';
+    btnExportAll.addEventListener('click', ()=> exportAllSessions());
+    panel.appendChild(btnExportAll);
+  }
+  function openSessionReport(session){ const html = buildReportHTML(session.name).replace('[Nama]', session.name); const w = window.open('','_blank'); w.document.open(); w.document.write(html); w.document.close(); }
+  function deleteSession(ts){ let arr = JSON.parse(localStorage.getItem('lab_sessions')||'[]'); arr = arr.filter(x=> x.timestamp !== ts); localStorage.setItem('lab_sessions', JSON.stringify(arr)); loadSessions(); }
+  function exportAllSessions(){ const arr = JSON.parse(localStorage.getItem('lab_sessions')||'[]'); if(arr.length===0){ alert('Tidak ada sesi.'); return; } let combined='name,timestamp,addedAcid,addedBase,steps\n'; arr.forEach(a=> combined += `"${a.name}","${a.timestamp}",${a.addedAcid},${a.addedBase},"${(a.table||'').replace(/"/g,'""')}"\n`); const blob=new Blob([combined],{type:'text/csv'}); const url=URL.createObjectURL(blob); const a=make('a',{href:url,download:'lab_sessions_all.csv'}); document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); }
+
+  /* ---------- Profile modal ---------- */
+  function showProfile(){ if($('#profileModal')) $('#profileModal').style.display = 'flex'; }
+  function hideProfile(){ if($('#profileModal')) $('#profileModal').style.display = 'none'; }
+  if($('#profileStart')) $('#profileStart').addEventListener('click', ()=> {
+    const name = $('#inputName').value.trim(); const cls = $('#inputClass').value.trim(); const mail = $('#inputEmail').value.trim();
+    if(!name){ alert('Nama harus diisi'); return; }
+    localStorage.setItem('lab_user_name', name); if(cls) localStorage.setItem('lab_user_class', cls); if(mail) localStorage.setItem('lab_user_email', mail);
+    if($('#profileName')) $('#profileName').textContent = name;
+    if($('#certName')) $('#certName').textContent = 'Nama: ' + name;
+    hideProfile();
+  });
+  if($('#profileCancel')) $('#profileCancel').addEventListener('click', ()=> hideProfile());
+  if($('#profileBtn')) $('#profileBtn').addEventListener('click', ()=> {
+    const cur = localStorage.getItem('lab_user_name') || ($('#profileName') ? $('#profileName').textContent : 'Mahasiswa');
+    const n = prompt('Ubah nama untuk sertifikat:', cur);
+    if(n){ localStorage.setItem('lab_user_name', n); if($('#profileName')) $('#profileName').textContent = n; if($('#certName')) $('#certName').textContent = 'Nama: ' + n; }
+  });
+  setTimeout(()=> {
+    const saved = localStorage.getItem('lab_user_name');
+    if(saved){ if($('#profileName')) $('#profileName').textContent = saved; if($('#certName')) $('#certName').textContent = 'Nama: ' + saved; }
+    else showProfile();
+  }, 200);
+
+  /* ---------- Save session & export ---------- */
+  if($('#saveSessionBtn')) $('#saveSessionBtn').addEventListener('click', ()=> {
+    const name = localStorage.getItem('lab_user_name') || prompt('Masukkan nama siswa untuk sesi ini:', 'Siswa') || 'Siswa';
+    const session = {name, timestamp:new Date().toISOString(), addedAcid, addedBase, step, table: ($('#tableBody')? $('#tableBody').innerHTML : ''), graphPoints};
+    const arr = JSON.parse(localStorage.getItem('lab_sessions')||'[]'); arr.push(session); localStorage.setItem('lab_sessions', JSON.stringify(arr));
+    alert('Sesi disimpan lokal.');
+  });
+  if($('#exportCSVBtn')) $('#exportCSVBtn').addEventListener('click', ()=> {
+    let csv = 'Langkah,Asam(mL),Basa(mL),pH\n';
+    const tb = $('#tableBody'); if(tb) Array.from(tb.children).forEach(tr => { const cols = Array.from(tr.children).map(td => td.textContent.replace(/,/g,'')); csv += cols.join(',') + '\n'; });
+    const blob = new Blob([csv], {type:'text/csv'}), url = URL.createObjectURL(blob);
+    const a = make('a',{href:url,download:'titrasi_data.csv'}); document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  });
+
+  /* ---------- Lakmus drag ---------- */
+  (function attachLakmus(){
+    const lak = $('#lakmus'); if(!lak) return;
+    let dragging=false, offX=0, offY=0;
+    lak.addEventListener('pointerdown', function(e){
+      e.preventDefault(); lak.setPointerCapture(e.pointerId); dragging=true; lak.classList.add('dragging');
+      const rect = lak.getBoundingClientRect(); offX = e.clientX - rect.left; offY = e.clientY - rect.top;
+      window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
+    });
+    function onMove(e){
+      if(!dragging) return;
+      lak.style.position='fixed'; lak.style.left = (e.clientX - offX) + 'px'; lak.style.top = (e.clientY - offY) + 'px';
+      checkLakmusContact(e.clientX, e.clientY);
+    }
+    function onUp(e){
+      dragging=false; lak.classList.remove('dragging'); setTimeout(()=>{ lak.style.position='relative'; lak.style.left=''; lak.style.top=''; }, 300);
+      window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp);
+    }
+  })();
+
+  function checkLakmusContact(x,y){
+    const beaker = $('#beaker'); if(!beaker) return;
+    const r = beaker.getBoundingClientRect();
+    if(x > r.left && x < r.right && y > r.top && y < r.bottom){
+      const pH = computePH(addedAcid, addedBase);
+      applyLakmusColor(pH);
+      if(simLog) simLog.innerHTML = `<div><strong>[${new Date().toLocaleTimeString()}]</strong> Lakmus di beaker — pH=${pH}</div>` + simLog.innerHTML;
+    }
+  }
+  function applyLakmusColor(pH){
+    const lak = $('#lakmus'); if(!lak) return;
+    if(pH < 7){ lak.style.background = 'linear-gradient(90deg,#ff6b6b,#ff9aa2)'; lak.querySelector('.label').textContent = 'Asam (merah)'; }
+    else if(Math.abs(pH - 7) < 0.05){ lak.style.background = 'linear-gradient(90deg,#c084fc,#a78bfa)'; lak.querySelector('.label').textContent = 'Netral (ungu)'; }
+    else { lak.style.background = 'linear-gradient(90deg,#60a5fa,#7dd3fc)'; lak.querySelector('.label').textContent = 'Basa (biru)'; }
+  }
+
+  /* ---------- Restore autosave ---------- */
+  (function restore(){
+    try{
+      const s = JSON.parse(localStorage.getItem('lab_full')||'null');
+      if(!s) return;
+      addedAcid = s.addedAcid||0; addedBase = s.addedBase||0; step = s.step||0;
+      if($('#tableBody')) $('#tableBody').innerHTML = s.table||'';
+      graphPoints = s.graphPoints||[]; updateUI('Sesi dimuat'); drawGraph(); if($('#pts')) $('#pts').textContent = graphPoints.length;
+      const name = localStorage.getItem('lab_user_name'); if(name){ if($('#profileName')) $('#profileName').textContent = name; if($('#certName')) $('#certName').textContent = 'Nama: ' + name; }
+    }catch(e){ console.warn('restore failed', e); }
+  })();
+
+  window.addEventListener('beforeunload', ()=> {
+    try{ const s={addedAcid,addedBase,step,table: ($('#tableBody')? $('#tableBody').innerHTML : ''), graphPoints}; localStorage.setItem('lab_full', JSON.stringify(s)); }catch(e){}
+  });
+
+  /* ---------- Init ---------- */
+  prepareQuiz(); updateUI('Inisialisasi simulasi'); drawGraph();
+
+  /* small helpers for demo guidance */
+  if($('#openGuide')) $('#openGuide').addEventListener('click', ()=> alert('Petunjuk singkat:\n1. Isi profil.\n2. Pilih asam & basa.\n3. Gunakan tombol +1/+5 mL.\n4. Seret lakmus ke beaker.\n5. Simpan sesi bila perlu.'));
+
+  /* ensure audio context resume on first user interaction for browsers */
+  function resumeAudioOnInteraction(){
+    document.removeEventListener('click', resumeAudioOnInteraction);
+    try{ if(window.AudioContext || window.webkitAudioContext){ const ac = new (window.AudioContext || window.webkitAudioContext)(); if(ac.state === 'suspended') ac.resume().catch(()=>{}); } }catch(e){}
+  }
+  document.addEventListener('click', resumeAudioOnInteraction, {once:true});
+});
+</script>
+</body>
+</html>
