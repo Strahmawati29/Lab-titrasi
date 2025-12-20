@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beranda – Tatanama Senyawa SMA</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    font-family: "Poppins", sans-serif;
+}
+
+/* background lab */
+body{
+    background: url("lab.jpeg");
+    background-size: cover;
+    background-attachment: fixed;
+    transition:0.3s;
+}
+
+/* dark mode layer */
+.dark-mode{
+    background:url("lab.jpeg") rgba(0,0,0,0.75);
+    background-size:cover;
+    background-blend-mode:darken;
+}
+
+/* logo bulat kecil */
+.logo{
+    position:absolute;
+    top:20px;
+    left:25px;
+    width:70px;
+    height:70px;
+    border-radius:50%;
+    object-fit:cover;
+    border:3px solid rgba(255,255,255,0.7);
+}
+
+/* mode toggle emoji */
+.mode-toggle{
+    position:absolute;
+    top:20px;
+    right:25px;
+    height:45px;
+    width:45px;
+    border-radius:50%;
+    font-size:22px;
+    border:none;
+    cursor:pointer;
+    backdrop-filter: blur(4px);
+    background:rgba(255,255,255,0.35);
+    transition:0.3s;
+}
+
+/* hover glow */
+.mode-toggle:hover{
+    transform:scale(1.13);
+}
+
+/* emoji color change */
+body.dark-mode .mode-toggle{
+    background:rgba(0,0,0,0.4);
+    color:white;
+}
+
+/* judul box */
+.title-box{
+    margin:auto;
+    margin-top:135px;
+    width:80%;
+    text-align:center;
+    padding:30px;
+    background:rgba(255,255,255,0.15);
+    border-radius:25px;
+    border:3px solid rgba(255,255,255,0.25);
+    backdrop-filter:blur(6px);
+    font-size:40px;
+    font-weight:700;
+    color:black;
+}
+
+/* menu grid */
+.menu-wrapper{
+    margin:auto;
+    margin-top:40px;
+    width:80%;
+    display:grid;
+    grid-template-columns: repeat(3,1fr);
+    gap:30px;
+}
+
+/* grid item */
+.menu-box{
+    text-decoration:none;
+    text-align:center;
+    font-size:22px;
+    font-weight:600;
+    color:black;
+    padding:26px;
+    background:rgba(255,255,255,0.15);
+    border-radius:22px;
+    border:3px solid rgba(255,255,255,0.25);
+    backdrop-filter:blur(6px);
+    transition:0.25s;
+}
+
+/* hover menu */
+.menu-box:hover{
+    background:rgba(255,255,255,0.35);
+    transform:scale(1.08);
+}
+
+/* dark mode menu */
+.dark-mode .title-box,
+.dark-mode .menu-box{
+    background:rgba(0,0,0,0.55);
+    color:white;
+    border:3px solid rgba(255,255,255,0.18);
+}
+
+.dark-mode .menu-box:hover{
+    background:rgba(0,0,0,0.75);
+}
+
+/* nama pembuat */
+.nama{
+    width:100%;
+    text-align:center;
+    color:white;
+    font-size:14px;
+    font-weight:500;
+    margin-top:40px;
+    margin-bottom:20px;
+}
+
+.dark-mode .nama{
+    color:white;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- logo -->
+<img src="logo_um.jpg" class="logo">
+
+<!-- mode button -->
+<button id="modeBtn" class="mode-toggle">🌙</button>
+
+<!-- JUDUL -->
+<div class="title-box">
+Tata Nama Senyawa SMA Kelas X
+</div>
+
+<!-- MENU -->
+<div class="menu-wrapper">
+
+<a href="modul 1.html" class="menu-box">
+Tatanama Senyawa Ionik
+</a>
+
+<a href="modul 2.html" class="menu-box">
+Tatanama Senyawa Kovalen
+</a>
+
+<a href="Modul 3.html" class="menu-box">
+Tatanama Asam
+</a>
+
+<a href="Modul 4.html" class="menu-box">
+Tatanama Basa
+</a>
+
+<a href="Modul 5.html" class="menu-box">
+Tatanama Garam
+</a>
+
+<a href="Modul 6.html" class="menu-box">
+Latihan + Game Interaktif
+</a>
+
+</div>
+
+<!-- pembuat -->
+<div class="nama">
+St. Rahmawati
+</div>
+
+<script>
+
+const modeBtn = document.getElementById("modeBtn");
+
+modeBtn.addEventListener("click", () => {
+
+    document.body.classList.toggle("dark-mode");
+
+    if(document.body.classList.contains("dark-mode")){
+        modeBtn.textContent = "🌙";
+    } 
+    else {
+        modeBtn.textContent = "🌞";
+    }
+});
+
+</script>
+
+</body>
+</html>
